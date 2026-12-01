@@ -19,6 +19,7 @@ import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { Analytics } from "@vercel/analytics/react";
 import { toast } from "../src/lib/toast";
 import { captureUtmParams, captureReferralCode } from "../src/lib/analytics";
+import { isInjectedScriptError } from "../src/lib/sentryFilter";
 
 // AuthedMobileTabBar transitively imports @supabase/supabase-js + MobileTabBar.
 // Static-importing it forces ~150 KB of auth/UI code into the first-paint
@@ -121,6 +122,8 @@ function SideEffects() {
               /Lock "lock:sb-[^"]*-auth-token" was released because another request stole it/,
             ],
             beforeSend(event) {
+              // Browser-injected scripts (Chrome iOS, extensions), not our code
+              if (isInjectedScriptError(event)) return null;
               if (event.request?.url) {
                 try {
                   const url = new URL(event.request.url);

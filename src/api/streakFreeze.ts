@@ -29,11 +29,7 @@ export const streakFreezeApi = {
       .from("streak_freeze_uses")
       .insert({ user_id: userId, used_date: date });
     if (insertError && insertError.code !== "23505") throw insertError;
-    if (insertError?.code === "23505") return; // Already frozen this day
-
-    const { error: updateError } = await supabase.rpc("decrement_freeze_token", {
-      p_user_id: userId,
-    });
-    if (updateError) throw updateError;
+    // 23505 = already frozen this day. The insert trigger spends the token
+    // (migration 20261201_streak_abuse_guards.sql) — no separate RPC call.
   },
 };
